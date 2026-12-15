@@ -305,6 +305,14 @@ public final class ClotheslineView: NSView, NSDraggingSource {
         applyAllPoses(redrawRope: redrawRope)
         CATransaction.commit()
 
+        if isHidingAnimated && physics.isCurtainRetractComplete {
+            isHidingAnimated = false
+            physics.finishRetractImmediately()
+            link.isPaused = true
+            onHideAnimationCompleted?()
+            return
+        }
+
         if !stillActive {
             link.isPaused = true
             if isHidingAnimated {

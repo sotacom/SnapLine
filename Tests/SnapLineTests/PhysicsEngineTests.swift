@@ -177,5 +177,30 @@ enum PhysicsEngineTests {
             try expectApprox(engine.scrollOffset, 240, accuracy: 0.5)
             try expectApprox(engine.scrollSwayAngle, 0, accuracy: 0.002)
         }
+
+        runner.add("PhysicsEngine.retractCompletesQuicklyEvenWithActivePendulumSway") {
+            let engine = ClotheslinePhysicsEngine(
+                viewportSize: CGSize(width: 1440, height: 340),
+                itemCount: 5,
+                cardSize: CGSize(width: 206, height: 228),
+                slotSpacing: 240
+            )
+            let ids = ["a0", "a1", "a2", "a3", "a4"]
+            let tuples = ids.enumerated().map { (id: $0.element, index: $0.offset, restingAngle: CGFloat(0.02)) }
+
+            // Inject long-lived pendulum sway and rope waves
+            engine.triggerGentleBreeze(visibleItems: tuples)
+            engine.injectRopeWave(at: 900, amplitude: 14.0, damping: 2.0, frequency: 18.0, spread: 200.0)
+            engine.setCurtain(visible: false, animated: true)
+
+            // Retract must complete within <= 0.5s (30 frames @ 60fps) regardless of lingering sway
+            for _ in 0..<30 {
+                _ = engine.step(dt: 1.0 / 60.0, orderedItemIDs: ids)
+            }
+            try expect(engine.isCurtainRetractComplete, "Curtain retract must finish promptly even while cards/rope are still swinging")
+            engine.finishRetractImmediately()
+            let stillActive = engine.step(dt: 1.0 / 60.0, orderedItemIDs: ids)
+            try expect(!stillActive, "Engine should reach 0% CPU rest immediately after finishRetractImmediately")
+        }
     }
 }

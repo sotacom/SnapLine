@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import CoreGraphics
 import SnapLineCore
 
@@ -88,6 +89,27 @@ enum MediaStoreTests {
 
             let panel = OverlayPanel()
             try expect(panel.becomesKeyOnlyIfNeeded, "OverlayPanel should preserve target app focus during drag-and-drop")
+        }
+
+        runner.add("OverlayInteraction.hideImmediatelyEnablesMouseClickThrough") {
+            _ = NSApplication.shared
+            let suiteName = "com.snapline.tests.overlay.\(UUID().uuidString)"
+            guard let customDefaults = UserDefaults(suiteName: suiteName) else {
+                throw TestFailure(message: "Failed to allocate custom UserDefaults")
+            }
+            defer { customDefaults.removePersistentDomain(forName: suiteName) }
+
+            let settings = AppSettings(defaults: customDefaults)
+            let store = ScreenshotStore(watchEnabled: false)
+            let controller = OverlayController(settings: settings, store: store)
+
+            controller.show(animated: false)
+            try expect(controller.isVisible)
+            try expect(!controller.isPanelIgnoringMouseEvents, "Visible overlay must receive mouse events")
+
+            controller.hide(animated: true)
+            try expect(!controller.isVisible)
+            try expect(controller.isPanelIgnoringMouseEvents, "Hiding overlay must immediately enable mouse click-through so underlying apps are never blocked")
         }
     }
 }

@@ -240,8 +240,16 @@ public final class ClotheslinePhysicsEngine {
 
     // MARK: - Curtain & Scroll Controls
 
+    public var hiddenCurtainY: CGFloat {
+        -(ropeAnchorY + ropeSag + cardSize.height + 28.0)
+    }
+
+    public var isCurtainRetractComplete: Bool {
+        curtainTargetY < -100 && curtainOffsetY <= curtainTargetY + 10.0
+    }
+
     public func setCurtain(visible: Bool, animated: Bool) {
-        let target: CGFloat = visible ? 0 : -260
+        let target: CGFloat = visible ? 0 : hiddenCurtainY
         curtainTargetY = target
         if !animated {
             curtainOffsetY = target
@@ -253,9 +261,22 @@ public final class ClotheslinePhysicsEngine {
     }
 
     public func snapCurtainHidden() {
-        curtainOffsetY = -260
-        curtainTargetY = -260
+        let hiddenY = hiddenCurtainY
+        curtainOffsetY = hiddenY
+        curtainTargetY = hiddenY
         curtainVelocityY = 0
+    }
+
+    public func finishRetractImmediately() {
+        curtainOffsetY = curtainTargetY
+        curtainVelocityY = 0
+        waves.removeAll()
+        cardStates.removeAll()
+        scrollVelocity = 0
+        scrollTargetOffset = nil
+        scrollSwayAngle = 0
+        scrollSwayVelocity = 0
+        smoothedScrollVelocity = 0
     }
 
     public func resetScrollToNewest(animated: Bool) {
@@ -431,11 +452,12 @@ public final class ClotheslinePhysicsEngine {
         let dt = CGFloat(min(1.0 / 30.0, max(1.0 / 240.0, rawDT)))
         var isActive = false
 
-        // 1. Curtain vertical spring
+        // 1. Curtain vertical spring (snappy critically-damped retract so top quarter clears quickly)
         let curtainDisp = curtainTargetY - curtainOffsetY
         if abs(curtainDisp) > 0.25 || abs(curtainVelocityY) > 1.0 {
-            let stiffness: CGFloat = 210
-            let damping: CGFloat = 24
+            let isRetracting = curtainTargetY < -100
+            let stiffness: CGFloat = isRetracting ? 380 : 210
+            let damping: CGFloat = isRetracting ? 39 : 24
             let accel = stiffness * curtainDisp - damping * curtainVelocityY
             curtainVelocityY += accel * dt
             curtainOffsetY += curtainVelocityY * dt

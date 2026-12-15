@@ -6,6 +6,10 @@ import Combine
 public final class OverlayController: ObservableObject {
     @Published public private(set) var isVisible: Bool = false
 
+    public var isPanelIgnoringMouseEvents: Bool {
+        panel.ignoresMouseEvents
+    }
+
     private let settings: AppSettings
     private let store: ScreenshotStore
     private let panel: OverlayPanel
@@ -117,7 +121,7 @@ public final class OverlayController: ObservableObject {
         }
 
         clotheslineView.onHideAnimationCompleted = { [weak self] in
-            guard let self else { return }
+            guard let self, !self.isVisible else { return }
             self.panel.orderOut(nil)
         }
 
@@ -188,6 +192,7 @@ public final class OverlayController: ObservableObject {
     }
 
     public func show(animated: Bool = true) {
+        panel.ignoresMouseEvents = false
         panel.positionAtTopQuarter(cardPreset: settings.cardSize)
         clotheslineView.setItems(store.items, resetScroll: true)
         panel.orderFrontRegardless()
@@ -199,6 +204,7 @@ public final class OverlayController: ObservableObject {
 
     public func hide(animated: Bool = true) {
         guard isVisible else { return }
+        panel.ignoresMouseEvents = true
         isVisible = false
         isHoveringCard = false
         isDraggingCard = false
@@ -213,6 +219,7 @@ public final class OverlayController: ObservableObject {
 
     public func presentNewCapture(item: MediaItem, index: Int) {
         let wasVisible = isVisible
+        panel.ignoresMouseEvents = false
         if !wasVisible {
             panel.positionAtTopQuarter(cardPreset: settings.cardSize)
             panel.orderFrontRegardless()
@@ -235,6 +242,7 @@ public final class OverlayController: ObservableObject {
             return
         }
         let wasVisible = isVisible
+        panel.ignoresMouseEvents = false
         if !wasVisible {
             panel.positionAtTopQuarter(cardPreset: settings.cardSize)
             panel.orderFrontRegardless()
